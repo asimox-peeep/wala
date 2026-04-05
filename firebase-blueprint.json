@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user progress and game state.",
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "number",
+          "description": "Total points earned by the user."
+        },
+        "unlockedStages": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "List of stage IDs that the user has unlocked."
+        },
+        "hints": {
+          "type": "number",
+          "description": "Number of hints available to the user."
+        },
+        "dailyChallengeAttempted": {
+          "type": "boolean",
+          "description": "Whether the user has attempted the daily challenge today."
+        },
+        "dailyChallengeDate": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of the last daily challenge attempt (YYYY-MM-DD)."
+        }
+      },
+      "required": ["points", "unlockedStages", "hints"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User-specific progress data."
+    }
+  }
+}

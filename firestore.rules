@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - points: number (required) - Total points earned.
+    //   - unlockedStages: list (required) - List of unlocked stage IDs.
+    //   - hints: number (required) - Number of hints available.
+    //   - dailyChallengeAttempted: bool (optional) - Whether daily challenge was attempted today.
+    //   - dailyChallengeDate: string (optional, YYYY-MM-DD) - Date of last attempt.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "lahrechriad9@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['points', 'unlockedStages', 'hints']) &&
+             data.points is number &&
+             data.unlockedStages is list &&
+             data.hints is number &&
+             (!('dailyChallengeAttempted' in data) || data.dailyChallengeAttempted is bool) &&
+             (!('dailyChallengeDate' in data) || data.dailyChallengeDate is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Users can read their own profile. Admins can read any profile.
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can create/update their own profile if the data is valid.
+      // Admins can also manage profiles.
+      allow create: if (isOwner(userId) && isValidUser(request.resource.data)) || isAdmin();
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data)) || isAdmin();
+      
+      // Only admins can delete profiles.
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for all other collections
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
